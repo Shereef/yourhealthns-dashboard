@@ -1,0 +1,3 @@
+# Optional: only required if using plot_blood_tests.py to render desktop/PNG charts.
+# build_records.py and the web dashboard require zero third-party packages.
+matplotlib>=3.7

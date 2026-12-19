@@ -1,0 +1,27 @@
+# Personal medical exports and generated outputs (NEVER commit these)
+raw/
+output/
+examples/sample_raw/
+examples/sample_out/
+records_data.js
+medical_records_portable.html
+blood_tests_log.csv
+patient_config.json
+
+# Generated patient markdown reports
+patient_summary.md
+upcoming_appointments.md
+medications.md
+lab_and_diagnostics.md
+hospital_visits.md
+health_visits.md
+immunizations.md
+blood_tests_history.md
+
+# Python / OS / Editor artifacts
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+*.png

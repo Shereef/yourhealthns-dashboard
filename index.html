@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Medical Records & Blood Test Visualizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Medical Records Visualizer</h1>
+            <div class="patient-meta" id="patient-meta">Loading patient data...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="date-range-group" title="Global Date Filter">
+          <button class="pill-btn active" data-range="all">All</button>
+          <button class="pill-btn" data-range="2y">2Y</button>
+          <button class="pill-btn" data-range="1y">1Y</button>
+          <button class="pill-btn" data-range="6m">6M</button>
+        </div>
+
+        <label class="btn btn-secondary file-upload-btn" title="Load a custom blood_tests_log.csv or all_yourhealthns_records.json">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Import CSV/JSON</span>
+          <input type="file" id="file-input" accept=".csv,.json" hidden />
+        </label>
+
+        <button class="btn btn-icon" id="theme-toggle" title="Toggle Dark/Light Mode" aria-label="Toggle Dark/Light Mode">
+          <svg id="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="overview" role="tab">Overview</button>
+      <button class="nav-tab" data-tab="blood-tests" role="tab">Blood Tests <span class="tab-badge" id="badge-blood">0</span></button>
+      <button class="nav-tab" data-tab="timeline" role="tab">Timeline <span class="tab-badge" id="badge-timeline">0</span></button>
+      <button class="nav-tab" data-tab="medications" role="tab">Medications <span class="tab-badge" id="badge-meds">0</span></button>
+      <button class="nav-tab" data-tab="visits" role="tab">Visits &amp; Encounters <span class="tab-badge" id="badge-visits">0</span></button>
+      <button class="nav-tab" data-tab="imaging" role="tab">Imaging &amp; Reports <span class="tab-badge" id="badge-imaging">0</span></button>
+      <button class="nav-tab" data-tab="immunizations" role="tab">Conditions &amp; Vaccines <span class="tab-badge" id="badge-imm">0</span></button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- 1. OVERVIEW TAB -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="kpi-grid" id="overview-kpis"></div>
+
+        <div class="overview-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Healthcare Activity Over Time</h2>
+                <p class="muted">Monthly distribution across labs, visits, medications, and imaging</p>
+              </div>
+              <div class="legend-inline" id="activity-legend"></div>
+            </div>
+            <div class="chart-box" id="overview-activity-chart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Latest Out-of-Range Blood Tests</h2>
+                <p class="muted">Click any test to plot its full history</p>
+              </div>
+            </div>
+            <div class="abnormal-list" id="overview-abnormal-list"></div>
+          </div>
+        </div>
+
+        <div class="overview-grid-bottom">
+          <div class="card">
+            <div class="card-header">
+              <h2>Upcoming Appointments</h2>
+            </div>
+            <div id="overview-appointments"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Recent Records</h2>
+            </div>
+            <div id="overview-recent"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. BLOOD TESTS TAB -->
+      <section class="tab-panel" id="tab-blood-tests">
+        <div class="blood-layout">
+          <!-- Sidebar -->
+          <aside class="blood-sidebar card">
+            <div class="sidebar-search">
+              <input type="text" id="blood-search" class="input" placeholder="Search 83 blood tests (e.g. ALT, Ferritin)..." />
+            </div>
+
+            <div class="panel-pills" id="blood-category-pills">
+              <button class="pill-btn active" data-cat="all">All</button>
+              <button class="pill-btn" data-cat="abnormal">Abnormal Latest</button>
+              <button class="pill-btn" data-cat="liver">Liver</button>
+              <button class="pill-btn" data-cat="cbc">CBC</button>
+              <button class="pill-btn" data-cat="lipids">Lipids</button>
+              <button class="pill-btn" data-cat="renal">Renal</button>
+              <button class="pill-btn" data-cat="metabolic">Metabolic</button>
+            </div>
+
+            <div class="preset-bar">
+              <span class="muted small">Presets:</span>
+              <button class="link-btn" data-preset="liver">Liver Panel</button>
+              <button class="link-btn" data-preset="lipids">Lipids</button>
+              <button class="link-btn" data-preset="cbc">CBC</button>
+              <button class="link-btn" data-preset="renal">Renal</button>
+              <button class="link-btn" data-preset="clear">Clear</button>
+            </div>
+
+            <div class="test-list" id="blood-test-list"></div>
+          </aside>
+
+          <!-- Main Plot Area -->
+          <div class="blood-main">
+            <div class="card blood-toolbar">
+              <div class="toolbar-left">
+                <div class="segmented" id="plot-mode-toggle">
+                  <button class="seg-btn active" data-mode="stacked">Stacked Charts</button>
+                  <button class="seg-btn" data-mode="normalized">Normalized Overlay (% of Ref)</button>
+                </div>
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="overlay-hospital" />
+                  <span>Overlay Hospital/ED</span>
+                </label>
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="overlay-meds" />
+                  <span>Overlay Med Starts</span>
+                </label>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-secondary" id="export-blood-csv">Export Filtered CSV</button>
+              </div>
+            </div>
+
+            <div id="blood-charts-container" class="charts-stack"></div>
+
+            <div class="card" id="blood-table-card">
+              <div class="card-header">
+                <div>
+                  <h2>Measurements Table</h2>
+                  <p class="muted" id="blood-table-subtitle">Select one or more tests from the left to inspect results</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table" id="blood-data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Test</th>
+                      <th>Value</th>
+                      <th>Unit</th>
+                      <th>Normal Range</th>
+                      <th>Flag</th>
+                      <th>Location</th>
+                      <th>Ordering Provider</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. TIMELINE TAB -->
+      <section class="tab-panel" id="tab-timeline">
+        <div class="card filter-bar">
+          <input type="text" id="timeline-search" class="input" placeholder="Search across all records (provider, medication, lab, reason)..." />
+          <div class="filter-checks" id="timeline-type-filters">
+            <label class="checkbox-pill"><input type="checkbox" value="lab" checked /><span>Labs</span></label>
+            <label class="checkbox-pill"><input type="checkbox" value="medication" checked /><span>Medications</span></label>
+            <label class="checkbox-pill"><input type="checkbox" value="hospital" checked /><span>Hospital / ED</span></label>
+            <label class="checkbox-pill"><input type="checkbox" value="health_visit" checked /><span>Primary Care</span></label>
+            <label class="checkbox-pill"><input type="checkbox" value="imaging" checked /><span>Imaging</span></label>
+            <label class="checkbox-pill"><input type="checkbox" value="immunization" checked /><span>Immunizations</span></label>
+          </div>
+          <span class="muted small" id="timeline-count"></span>
+        </div>
+        <div class="timeline-list" id="timeline-list"></div>
+      </section>
+
+      <!-- 4. MEDICATIONS TAB -->
+      <section class="tab-panel" id="tab-medications">
+        <div class="card filter-bar">
+          <input type="text" id="meds-search" class="input" placeholder="Search medication, prescriber, DIN, or directions..." />
+          <div class="segmented" id="meds-view-toggle">
+            <button class="seg-btn active" data-view="grouped">Grouped by Medication</button>
+            <button class="seg-btn" data-view="chronological">Chronological List</button>
+          </div>
+          <span class="muted small" id="meds-count"></span>
+        </div>
+        <div id="meds-container"></div>
+      </section>
+
+      <!-- 5. VISITS TAB -->
+      <section class="tab-panel" id="tab-visits">
+        <div class="visits-charts-grid">
+          <div class="card">
+            <div class="card-header"><h2>Visits by Year</h2></div>
+            <div class="chart-box" id="visits-year-chart"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>Top Locations &amp; Providers</h2></div>
+            <div class="chart-box" id="visits-breakdown-chart"></div>
+          </div>
+        </div>
+
+        <div class="card filter-bar">
+          <input type="text" id="visits-search" class="input" placeholder="Search visits by provider, location, clinic, or reason..." />
+          <div class="segmented" id="visits-type-toggle">
+            <button class="seg-btn active" data-vtype="all">All</button>
+            <button class="seg-btn" data-vtype="ed">Emergency Dept</button>
+            <button class="seg-btn" data-vtype="hospital">Hospital</button>
+            <button class="seg-btn" data-vtype="primary">Primary Care</button>
+          </div>
+          <span class="muted small" id="visits-count"></span>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table" id="visits-table">
+              <thead>
+                <tr>
+                  <th>Date/Time</th>
+                  <th>Type</th>
+                  <th>Location / Clinic</th>
+                  <th>Provider</th>
+                  <th>Details / Reason</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. IMAGING TAB -->
+      <section class="tab-panel" id="tab-imaging">
+        <div class="card filter-bar">
+          <input type="text" id="imaging-search" class="input" placeholder="Search imaging by body part, modality, or report text..." />
+          <label class="checkbox-pill">
+            <input type="checkbox" id="imaging-only-reports" />
+            <span>Only with Full Radiology Report</span>
+          </label>
+          <span class="muted small" id="imaging-count"></span>
+        </div>
+        <div class="imaging-grid" id="imaging-grid"></div>
+      </section>
+
+      <!-- 7. IMMUNIZATIONS & CONDITIONS TAB -->
+      <section class="tab-panel" id="tab-immunizations">
+        <div class="overview-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Current Medical Conditions</h2>
+            </div>
+            <div id="conditions-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Immunization Records (VaxRecordNS)</h2>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="immunizations-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Immunizing Agent</th>
+                    <th>Trade Name</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Global Tooltip for Charts -->
+  <div id="chart-tooltip" class="chart-tooltip" style="display:none;"></div>
+
+  <!-- Radiology Report Modal -->
+  <div id="report-modal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modal-title">Radiology Report</h2>
+          <p class="muted" id="modal-subtitle"></p>
+        </div>
+        <button class="btn btn-icon" id="modal-close" aria-label="Close">&times;</button>
+      </div>
+      <pre class="modal-body" id="modal-body"></pre>
+    </div>
+  </div>
+
+  <script src="records_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
